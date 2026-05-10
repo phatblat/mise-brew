@@ -36,14 +36,31 @@ function PLUGIN:BackendInstall(ctx)
     local formula = TAP_NAME .. "/" .. tool .. "@" .. version
 
     if not formula_extracted(tool, version) then
-        cmd.exec("brew extract --version=" .. version .. " " .. tool .. " " .. TAP_NAME)
+        -- brew extract may exit non-zero due to GitHub API warnings on local taps,
+        -- even when extraction succeeds. Verify by checking the formula file.
+        pcall(function()
+            cmd.exec("brew extract --version=" .. version .. " " .. tool .. " " .. TAP_NAME)
+        end)
+        if not formula_extracted(tool, version) then
+            error("Failed to extract " .. tool .. "@" .. version .. " from homebrew/core")
+        end
     end
 
-    cmd.exec("brew install " .. formula)
+    -- brew install may exit non-zero due to link conflicts with other versions.
+    -- This is expected — we don't want linking, mise manages PATH instead.
+    pcall(function()
+        cmd.exec("brew install " .. formula)
+    end)
 
-    -- Copy keg contents to mise's install path so mise manages the PATH
-    local cellar = cmd.exec("brew --cellar"):gsub("%s+$", "")
-    local keg_path = cellar .. "/" .. tool .. "@" .. version .. "/" .. version
+    -- Discover the actual keg path — the installed version may differ from
+    -- the extract version (e.g., extract 1.7 installs as 1.7.1)
+    local formula_cellar = cmd.exec("brew --cellar " .. tool .. "@" .. version):gsub("%s+$", "")
+    if not file.exists(formula_cellar) then
+        error("brew install failed for " .. formula)
+    end
+    local keg_version = cmd.exec("ls " .. formula_cellar):gsub("%s+$", "")
+    local keg_path = formula_cellar .. "/" .. keg_version
+
     cmd.exec("cp -R " .. keg_path .. "/. " .. install_path)
 
     return {}
