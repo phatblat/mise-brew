@@ -1,3 +1,6 @@
+local cmd = require("cmd")
+local file = require("file")
+
 local TAP_NAME = "mise-brew/versions"
 
 local function ensure_brew()

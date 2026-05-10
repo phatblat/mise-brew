@@ -1,3 +1,6 @@
+local http = require("http")
+local json = require("json")
+
 local API_BASE = "https://formulae.brew.sh/api/formula/"
 
 function PLUGIN:BackendListVersions(ctx)
