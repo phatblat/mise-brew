@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BACKEND="brew"
+TEST_TOOL="jq"
+TEST_VERSION="1.7.1"
+
+echo "=== Testing mise-brew backend ==="
+
+echo "--- Linking plugin ---"
+mise plugin link --force "$BACKEND" "$(dirname "$0")/.."
+
+echo "--- Listing remote versions ---"
+mise ls-remote "$BACKEND:$TEST_TOOL"
+
+echo "--- Installing $TEST_TOOL@$TEST_VERSION ---"
+mise install "$BACKEND:$TEST_TOOL@$TEST_VERSION"
+
+echo "--- Verifying install ---"
+mise exec "$BACKEND:$TEST_TOOL@$TEST_VERSION" -- "$TEST_TOOL" --version
+
+echo "=== All tests passed ==="
